@@ -67,7 +67,7 @@ The deploy workflow (`deploy.yml`) runs on push to `master` (plus `workflow_disp
 4. Switches the production stack, verifies containers + health, prunes old images.
 5. **Rolls back to the previous image** on any failure.
 
-Required GitHub secrets: `TENCENT_HOST`, `TENCENT_USER`, `TENCENT_SSH_KEY`, `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY`, `GH_TOKEN`, `GITLAB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`. The workflow refuses to run if any of `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY` or `GH_TOKEN` is empty.
+Required GitHub secrets: `TENCENT_HOST`, `TENCENT_USER`, `TENCENT_SSH_KEY`, `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY`, `GH_TOKEN`. The workflow refuses to run if any of `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY` or `GH_TOKEN` is empty.
 
 Before the stack is recreated, the pipeline runs `scripts/backup.sh create --keep 5`; a failed snapshot aborts the deploy.
 
@@ -99,6 +99,12 @@ the username `opencode` and `OPENCODE_PASSWORD`.
 - `no-new-privileges` on every service; `cap_drop: ALL` on `opencode` and `cloudflared` (they never bind privileged ports).
 - Credentials (GH_TOKEN, GITLAB_TOKEN, AWS_*) are injected at runtime from `env/opencode.env` (mode 600), never baked into the image.
 - `./data/ssh` is mounted read-only; the container cannot rewrite its keys.
+- **Cloudflare Access in front of the tunnel**: the hostname is gated by a Zero Trust
+  policy (email allowlist) before the app is reachable. The app itself still uses Basic
+  auth, so the perimeter is defence-in-depth, not the only gate.
+- A `permissions` block denies the agent editing its own config (`~/.config/**`), the ssh
+  dir, and the common env-dump primitives (`printenv`, `env`, `cat /proc/*/environ`).
+  This is a speed bump, not a boundary — the real containment is scoped credentials.
 
 ## Backup & restore
 
