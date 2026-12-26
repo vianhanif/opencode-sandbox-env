@@ -7,6 +7,8 @@ config/.env
 
 # Runtime state / volumes
 data/
+data.pre-restore-*/
+backups/
 .worktrees/
 .deploy-env
 

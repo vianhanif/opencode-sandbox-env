@@ -57,11 +57,16 @@ RUN mkdir -p /home/opencode/projects \
              /home/opencode/sessions \
     && chown -R opencode:opencode /home/opencode
 
-# Clone Firstmate at pinned commit
+# Clone Firstmate at pinned commit.
+# ponytail: full-history single-branch clone (~65 MB) — a shallow --depth clone cannot
+# check out a pin that sits >700 commits behind HEAD, which failed the build outright.
 USER opencode
 WORKDIR /home/opencode
-RUN git clone --depth 50 https://github.com/kunchenguid/firstmate /home/opencode/.firstmate \
-    && cd /home/opencode/.firstmate && git checkout ${FIRSTMATE_REF}
+RUN git clone --single-branch https://github.com/kunchenguid/firstmate /home/opencode/.firstmate \
+    && cd /home/opencode/.firstmate \
+    && git checkout --detach "${FIRSTMATE_REF}" \
+    && git rev-parse --verify HEAD > /dev/null \
+    && echo "firstmate pinned at $(git rev-parse --short HEAD)"
 
 # Add firstmate bin to PATH; FM_HOME = operational home (data/state/config/projects/scratchpad),
 # NOT the tracked code root (/home/opencode/.firstmate). See firstmate docs/configuration.md.

@@ -34,8 +34,8 @@ Browser ──HTTPS──> opencode.<domain> ──Cloudflare Tunnel──> Cadd
 | `env/opencode.env.example` | Container runtime env (credentials, 9router keys, OpenCode password) |
 | `.env.example` | Deployment-level env (domain, tunnel token, VPS access) |
 | `proxy/Caddyfile` | Reverse proxy → `opencode:4096` (SSE-safe `flush_interval -1`) |
-| `cloudflared/config.yml.example` | Cloudflare Tunnel ingress |
 | `scripts/entrypoint.sh` | Seed-on-first-boot, start tmux session + `opencode web` |
+| `scripts/backup.sh` | Snapshot-style `create` / `list` / `restore` of the runtime `data/` tree |
 | `.github/workflows/deploy.yml` | Build → smoke test → switch → rollback-on-failure pipeline |
 
 ## Quick start (VPS)
@@ -67,13 +67,33 @@ The deploy workflow (`deploy.yml`) runs on push to `master` (plus `workflow_disp
 4. Switches the production stack, verifies containers + health, prunes old images.
 5. **Rolls back to the previous image** on any failure.
 
-Required GitHub secrets: `TENCENT_HOST`, `TENCENT_USER`, `TENCENT_SSH_KEY`.
+Required GitHub secrets: `TENCENT_HOST`, `TENCENT_USER`, `TENCENT_SSH_KEY`, `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY`, `GH_TOKEN`, `GITLAB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`. The workflow refuses to run if any of `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY` or `GH_TOKEN` is empty.
+
+Before the stack is recreated, the pipeline runs `scripts/backup.sh create --keep 5`; a failed snapshot aborts the deploy.
 
 ## Security notes
 
-- Never commit `.env`, `env/*.env`, or `cloudflared/config.yml` — templates only.
-- `opencode web` listens on `127.0.0.1:4096` in compose; public ingress is exclusively via Caddy + Cloudflare Tunnel.
-- Credentials (GH_TOKEN, GITLAB_TOKEN, AWS_*) are injected at runtime from `env/opencode.env`, never baked into the image.
+- Never commit `.env` or `env/*.env` — templates only.
+- **No service publishes a host port.** Ingress is `cloudflared` (outbound tunnel) → `opencode-caddy:80` → `opencode:4096` on the internal network; `opencode` itself binds loopback only (`127.0.0.1:4096`) for `ssh -L`. The sole listener on the public IP is `sshd`.
+- The tunnel is **token-managed**: define the public hostname (`opencode.<domain>` → `http://opencode-caddy:80`) in the Cloudflare dashboard. There is no local `config.yml` ingress to drift.
+- `no-new-privileges` on every service; `cap_drop: ALL` on `opencode` and `cloudflared` (they never bind privileged ports).
+- Credentials (GH_TOKEN, GITLAB_TOKEN, AWS_*) are injected at runtime from `env/opencode.env` (mode 600), never baked into the image.
+- `./data/ssh` is mounted read-only; the container cannot rewrite its keys.
+
+## Backup & restore
+
+`./data` holds everything the image does not (OpenCode sessions, firstmate state/config, projects, scratchpad, ssh keys), so it gets snapshot treatment:
+
+```bash
+scripts/backup.sh create --keep 5      # archive + verify + prune to newest 5
+scripts/backup.sh list                 # size/date of each archive
+scripts/backup.sh restore <archive>    # checksum-checked, moves data aside, restarts
+```
+
+- Archives land in `backups/` (gitignored) with a `SHA256SUMS` entry; each is gzip-tested and every SQLite file is replaced by a `sqlite3 .backup` copy that passes `PRAGMA integrity_check`.
+- `restore` refuses to run on a missing or mismatched checksum, keeps the previous tree as `data.pre-restore-<ts>/`, and prints the exact rollback command.
+- Retention mirrors a cloud snapshot quota: newest N kept, older removed.
+- What is deliberately excluded: the repo itself (git) and the image (rebuildable).
 
 ## License
 

@@ -1,21 +1,31 @@
 # OpenCode Sandbox — Compose Stack
 # ponytail: single container crew (tmux windows), add service scaling when needed
+#
+# Security posture: NO service publishes a host port. Ingress is cloudflared
+# (outbound tunnel) -> opencode-caddy:80 -> opencode:4096, all on the internal
+# network. Nothing listens on the VPS public IP except sshd.
 
 name: opencode-sandbox
 
 services:
   opencode:
     build: .
+    image: opencode-sandbox:latest
     container_name: opencode
     stdin_open: true
     tty: true
     restart: unless-stopped
     env_file:
       - env/opencode.env
+    # Loopback only: `ssh -L 4096:127.0.0.1:4096` for TUI/attach, never public.
     ports:
       - "127.0.0.1:${OPENCODE_PORT:-4096}:4096"
     networks:
       - opencode-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - ./data/projects:/home/opencode/projects
       - ./data/data:/home/opencode/data
@@ -24,6 +34,13 @@ services:
       - ./data/scratchpad:/home/opencode/scratchpad
       - ./data/sessions:/home/opencode/sessions
       - ./data/ssh:/home/opencode/.ssh:ro
+    healthcheck:
+      # 401 is healthy: the web UI is password-protected.
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4096/ | grep -Eq '^(200|401)$'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
 
   caddy:
     image: caddy:2-alpine
@@ -33,11 +50,11 @@ services:
     restart: unless-stopped
     environment:
       - OPENCODE_DOMAIN=${OPENCODE_DOMAIN}
-    ports:
-      - "80:80"
-      - "443:443"
+    # No host ports: only cloudflared on opencode-net reaches this.
     networks:
       - opencode-net
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -46,12 +63,19 @@ services:
       - opencode
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    # Pinned to match the co-located 9router stack; never :latest.
+    image: cloudflare/cloudflared:2026.12.2
     container_name: opencode-cloudflared
     restart: unless-stopped
+    # Token-managed tunnel: ingress is defined in the Cloudflare dashboard
+    # (public hostname -> http://opencode-caddy:80), not in a local config.yml.
     command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}
     networks:
       - opencode-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       - caddy
 
