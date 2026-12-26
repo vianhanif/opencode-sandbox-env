@@ -1,20 +1,22 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "9router-gateway": {
-      "type": "remote",
-      "url": "http://9router-api:20127/api/mcp-gateway",
-      "enabled": true,
-      "headers": {
-        "Authorization": "Bearer {env:ROUTER9_GATEWAY_KEY}"
+    "servers": {
+      "9router-gateway": {
+        "type": "remote",
+        "url": "http://9router-api:20127/api/mcp-gateway",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:ROUTER9_GATEWAY_KEY}"
+        }
       }
     }
   },
-  "provider": {
+  "providers": {
     "9router": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "9Router (local)",
-      "options": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
         "baseURL": "http://9router-api:20127/v1",
         "apiKey": "{env:ROUTER9_API_KEY}"
       },

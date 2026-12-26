@@ -19,7 +19,7 @@ Browser ──HTTPS──> opencode.<domain> ──Cloudflare Tunnel──> Cadd
 ```
 
 - **One container**: the crew is tmux windows inside a single OpenCode container, not separate worker containers.
-- **Two interfaces, one backend**: browser (`opencode web :4096`) is the captain/observation console; tmux + SSH are the operational/debug surface. Both attach to the same OpenCode session (`opencode attach`).
+- **Two interfaces, one backend**: browser (`opencode serve :4096`, V2 API + web UI) is the captain/observation console; tmux + SSH are the operational/debug surface. Both attach to the same OpenCode server (`opencode --server http://127.0.0.1:4096`).
 - **Firstmate AGENTS.md is the sole authority**; the `agents` repo (github.com/vianhanif/agents) is used only as a supplementary skill pack (`planner`, `coder`, `review`, `tester`, `analyzer`).
 - **9router** routes all model traffic (models `General` / `Balanced` / `Deep-Thinker`, auth via `ROUTER9_API_KEY`).
 
@@ -70,6 +70,26 @@ The deploy workflow (`deploy.yml`) runs on push to `master` (plus `workflow_disp
 Required GitHub secrets: `TENCENT_HOST`, `TENCENT_USER`, `TENCENT_SSH_KEY`, `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY`, `GH_TOKEN`, `GITLAB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`. The workflow refuses to run if any of `OPENCODE_DOMAIN`, `CLOUDFLARED_TOKEN`, `OPENCODE_SERVER_PASSWORD`, `ROUTER9_GATEWAY_KEY`, `ROUTER9_API_KEY` or `GH_TOKEN` is empty.
 
 Before the stack is recreated, the pipeline runs `scripts/backup.sh create --keep 5`; a failed snapshot aborts the deploy.
+
+## Connecting a client (V2)
+
+The image pin (`ARG OPENCODE_VERSION`) must match the client's major version: V1→V2 is a
+breaking server-API change, and a V2 client cannot attach to a V1 server.
+
+```bash
+# one-time link for the desktop app / browser (5-min expiry)
+docker exec opencode opencode pair --url https://opencode.<domain>
+
+# CLI against the public server
+OPENCODE_PASSWORD=<pw> opencode --server https://opencode.<domain>
+
+# CLI against the loopback mapping over SSH
+ssh -L 4096:127.0.0.1:4096 <host>
+OPENCODE_PASSWORD=<pw> opencode --server http://127.0.0.1:4096
+```
+
+Paste the pair link into the desktop app's **server address** field. Auth is HTTP Basic with
+the username `opencode` and `OPENCODE_PASSWORD`.
 
 ## Security notes
 

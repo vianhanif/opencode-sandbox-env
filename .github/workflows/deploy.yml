@@ -75,8 +75,8 @@ jobs:
 
             # Container runtime env (env_file for the opencode service).
             cat > env/opencode.env <<EOF
+            OPENCODE_PASSWORD=${OPENCODE_SERVER_PASSWORD}
             OPENCODE_SERVER_PASSWORD=${OPENCODE_SERVER_PASSWORD}
-            OPENCODE_SERVER_USERNAME=opencode
             ROUTER9_GATEWAY_URL=http://9router-api:20127
             ROUTER9_GATEWAY_KEY=${ROUTER9_GATEWAY_KEY}
             ROUTER9_API_KEY=${ROUTER9_API_KEY}

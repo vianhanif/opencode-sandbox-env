@@ -38,11 +38,12 @@ if [[ -f "$FM_HOME/.firstmate/AGENTS.md" ]]; then
     cp "$FM_HOME/.firstmate/AGENTS.md" "$FM_HOME/.config/opencode/AGENTS.md"
 fi
 
-# Start the web server FIRST, and only launch the TUI once it answers.
-# Cold-boot race: the TUI and `opencode web` both initialize the same
-# sessions/opencode/opencode.db. Starting them together left web bound to :4096
-# but not accepting (container unhealthy after a host reboot). One starts, then the other.
-opencode web --hostname 0.0.0.0 --port 4096 &
+# Start the V2 API + web server FIRST, and only launch the TUI once it answers.
+# Cold-boot race: the TUI client and the server both initialize the same
+# sessions/opencode/opencode.db. Starting them together left the server bound to
+# :4096 but not accepting (container unhealthy after a host reboot). One starts, then the other.
+# V2 command is `serve` (V1's `web` was removed); V1->V2 server API is a breaking change.
+opencode serve --hostname 0.0.0.0 --port 4096 &
 WEB_PID=$!
 
 # Forward signals so `docker stop` stays clean.
@@ -55,22 +56,22 @@ for _ in $(seq 1 60); do
         ready=1
         break
     fi
-    kill -0 "$WEB_PID" 2>/dev/null || { echo "opencode web exited during startup" >&2; exit 1; }
+    kill -0 "$WEB_PID" 2>/dev/null || { echo "opencode serve exited during startup" >&2; exit 1; }
     sleep 2
 done
 if [ -n "$ready" ]; then
-    echo "opencode web is answering on :4096"
+    echo "opencode serve is answering on :4096"
 else
-    echo "WARN: opencode web not answering after 120s; continuing" >&2
+    echo "WARN: opencode serve not answering after 120s; continuing" >&2
 fi
 
-# Create tmux session 'firstmate' if not exists
-# Runs the OpenCode TUI primary in the Firstmate checkout; crewmates are additional tmux windows
+# Create tmux session 'firstmate' if not exists.
+# The TUI attaches to the same server with --server instead of spawning its own.
 if ! tmux has-session -t firstmate 2>/dev/null; then
     tmux new-session -d -s firstmate -c "$FM_HOME/.firstmate"
-    tmux send-keys -t firstmate 'opencode' Enter
+    tmux send-keys -t firstmate 'opencode --server http://127.0.0.1:4096' Enter
 fi
 
-# Keep the web server as the container's main process.
-# Password auth via OPENCODE_SERVER_PASSWORD env var.
+# Keep the server as the container's main process.
+# Password auth via OPENCODE_PASSWORD (V2) / OPENCODE_SERVER_PASSWORD (still read by V2).
 wait "$WEB_PID"

@@ -5,7 +5,9 @@ ARG NODE_VERSION=22
 FROM node:${NODE_VERSION}-bookworm-slim
 
 # Build args for pinning
-ARG OPENCODE_VERSION=1.18.30
+# V2 CLI is published as @opencode/cli (the V1 npm name `opencode-ai` stops at 1.x).
+# Pin it to the same major/minor your local client runs so server APIs match.
+ARG OPENCODE_VERSION=2.6.7
 ARG FIRSTMATE_REF=b182d0f908b78d08c7ccb8dce3775bdca8c5d657
 
 # Rename existing node user/group to opencode (UID/GID 1000 preserved)
@@ -43,8 +45,8 @@ RUN curl -fsSL "https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION}/do
 RUN curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o /tmp/awscliv2.zip \
     && cd /tmp && unzip -q awscliv2.zip && ./aws/install && rm -rf aws awscliv2.zip
 
-# OpenCode CLI (version-pinned)
-RUN npm install -g opencode-ai@${OPENCODE_VERSION}
+# OpenCode CLI (version-pinned, V2 package name)
+RUN npm install -g @opencode/cli@${OPENCODE_VERSION}
 
 # Ensure opencode homedir and shell
 RUN chsh -s /bin/bash opencode
