@@ -40,7 +40,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 45s
+      start_period: 120s   # cold boot on 2 vCPU: the entrypoint waits for :4096 itself
 
   caddy:
     image: caddy:2-alpine

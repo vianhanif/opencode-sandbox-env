@@ -25,6 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     openssh-client \
     gnupg \
+    xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # GitHub CLI (gh)
