@@ -99,9 +99,10 @@ the username `opencode` and `OPENCODE_PASSWORD`.
 - `no-new-privileges` on every service; `cap_drop: ALL` on `opencode` and `cloudflared` (they never bind privileged ports).
 - Credentials (GH_TOKEN, GITLAB_TOKEN, AWS_*) are injected at runtime from `env/opencode.env` (mode 600), never baked into the image.
 - `./data/ssh` is mounted read-only; the container cannot rewrite its keys.
-- **Cloudflare Access in front of the tunnel**: the hostname is gated by a Zero Trust
-  policy (email allowlist) before the app is reachable. The app itself still uses Basic
-  auth, so the perimeter is defence-in-depth, not the only gate.
+- Perimeter is the Cloudflare tunnel (no public 80/443) + HTTP Basic auth (`opencode` /
+  `OPENCODE_PASSWORD`). A Zero Trust Access gate was tried and removed: its SSO redirect
+  blocks non-browser clients (desktop app / CLI). If a perimeter layer for API clients is
+  ever needed, use a Cloudflare WAF/IP rule or an Access service token, not an SSO app.
 - A `permissions` block denies the agent editing its own config (`~/.config/**`), the ssh
   dir, and the common env-dump primitives (`printenv`, `env`, `cat /proc/*/environ`).
   This is a speed bump, not a boundary — the real containment is scoped credentials.
