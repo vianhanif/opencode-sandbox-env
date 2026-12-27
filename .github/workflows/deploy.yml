@@ -7,7 +7,7 @@ on:
     inputs:
       agents_ref:
         description: "vianhanif/agents branch or SHA (build arg AGENTS_REF)"
-        default: main
+        default: master
         required: false
   repository_dispatch:
     types: [ deploy ]
@@ -118,7 +118,7 @@ jobs:
             }
 
             AGENTS_TARGET="${{ github.event.inputs.agents_ref }}"
-            AGENTS_TARGET="${AGENTS_TARGET:-main}"
+            AGENTS_TARGET="${AGENTS_TARGET:-master}"
 
             # Resolve the image name from compose instead of hardcoding it.
             IMAGE=$(docker compose -f docker-compose.yml -f docker-compose.vps.yml config --format json \
