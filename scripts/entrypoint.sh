@@ -1,41 +1,35 @@
 #!/bin/bash
 set -euo pipefail
 
-FM_HOME="${FM_HOME:-/home/opencode}"
-SEED_DIR=/opt/opencode-seed
+HOME_DIR="${HOME_DIR:-/home/opencode}"
 
 # Seed directories on first boot (volumes may be empty)
-for dir in projects data state config scratchpad sessions; do
-    mkdir -p "$FM_HOME/$dir"
+for dir in projects data state scratchpad sessions; do
+    mkdir -p "$HOME_DIR/$dir"
 done
 
 # Workspace dirs the web UI offers must exist, otherwise prompt_async fails
 # with "FileSystem.realPath ... ENOENT" and chat never responds.
-mkdir -p "$FM_HOME/projects" "$FM_HOME/work" "$FM_HOME/personal"
+mkdir -p "$HOME_DIR/projects" "$HOME_DIR/work" "$HOME_DIR/personal"
 
 # Ensure .ssh exists (even if volume not mounted); tolerate read-only mounts
-mkdir -p "$FM_HOME/.ssh" 2>/dev/null || true
-if [ -w "$FM_HOME/.ssh" ]; then
-    chmod 700 "$FM_HOME/.ssh"
-fi
-
-# Seed firstmate config on first boot — only if missing so later manual edits win
-if [[ -d "$SEED_DIR" ]]; then
-    mkdir -p "$FM_HOME/config"
-    for f in backend crew-harness crew-dispatch.json mcp.json; do
-        [[ -e "$FM_HOME/config/$f" ]] || cp "$SEED_DIR/$f" "$FM_HOME/config/$f" 2>/dev/null || true
-    done
+mkdir -p "$HOME_DIR/.ssh" 2>/dev/null || true
+if [ -w "$HOME_DIR/.ssh" ]; then
+    chmod 700 "$HOME_DIR/.ssh"
 fi
 
 # tmux needs TERM even in non-tty containers
 # ponytail: bind-mount host dirs must be owned by uid 1000 (chown on host before up)
 export TERM=xterm-256color
 
-# Make firstmate's AGENTS.md the global OpenCode rules so every session
-# (web + TUI) sees them regardless of working directory.
-if [[ -f "$FM_HOME/.firstmate/AGENTS.md" ]]; then
-    mkdir -p "$FM_HOME/.config/opencode"
-    cp "$FM_HOME/.firstmate/AGENTS.md" "$FM_HOME/.config/opencode/AGENTS.md"
+# The ~/.agents repo is the global AGENTS.md authority + skill pack. Copy its
+# AGENTS.md into the OpenCode config dir so every session (web + TUI) sees it
+# regardless of working directory.
+mkdir -p "$HOME_DIR/.config/opencode"
+if [[ -f "$HOME_DIR/.agents/AGENTS.md" ]]; then
+    cp "$HOME_DIR/.agents/AGENTS.md" "$HOME_DIR/.config/opencode/AGENTS.md"
+else
+    echo "WARN: ~/.agents/AGENTS.md missing; no global rules installed" >&2
 fi
 
 # Start the V2 API + web server FIRST, and only launch the TUI once it answers.
@@ -65,11 +59,11 @@ else
     echo "WARN: opencode serve not answering after 120s; continuing" >&2
 fi
 
-# Create tmux session 'firstmate' if not exists.
+# Create the tmux session the operator attaches to.
 # The TUI attaches to the same server with --server instead of spawning its own.
-if ! tmux has-session -t firstmate 2>/dev/null; then
-    tmux new-session -d -s firstmate -c "$FM_HOME/.firstmate"
-    tmux send-keys -t firstmate 'opencode --server http://127.0.0.1:4096' Enter
+if ! tmux has-session -t opencode 2>/dev/null; then
+    tmux new-session -d -s opencode -c "$HOME_DIR/projects"
+    tmux send-keys -t opencode 'opencode --server http://127.0.0.1:4096' Enter
 fi
 
 # Keep the server as the container's main process.

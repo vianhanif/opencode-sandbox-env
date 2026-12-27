@@ -2,7 +2,7 @@
 # OpenCode sandbox — snapshot-style backup of runtime state (the compose ./data tree).
 #
 # Why this exists: ./data holds everything the image does not (Opencode sessions,
-# firstmate config/state, projects, scratchpad, ssh keys). Losing it is like losing
+# project workspaces, scratchpad, ssh keys). Losing it is like losing
 # the VM disk, so we treat it like a cloud snapshot: verified archive, retention,
 # and a restore path that refuses to guess.
 #

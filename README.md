@@ -1,36 +1,33 @@
 # opencode-sandbox-env
 
-A lightweight AI-agent sandbox for a Tencent Cloud VPS: **Firstmate** (agent distro / orchestration) + **OpenCode** (coding harness, browser + TUI) + **9router** (model routing). Replaces the bloated Hermes deployment.
+A lightweight AI-agent sandbox for a Tencent Cloud VPS: **OpenCode** (V2 server + browser UI + TUI) + **vianhanif/agents** (global AGENTS.md authority + skill pack) + **9router** (model routing). Replaces the bloated Hermes deployment.
 
 ## Architecture
 
 ```
-Browser ──HTTPS──> opencode.<domain> ──Cloudflare Tunnel──> Caddy ──> 127.0.0.1:4096
-                                                                         │
-                                                              OpenCode Web/backend
-                                                                         │
-                                                                    FIRSTMATE
-                                                              ┌──────────┼──────────┐
-                                                          OpenCode   OpenCode   OpenCode
-                                                          worker A   worker B   worker C
-                                                              └──────────┼──────────┘
-                                                                      9router
-                                                              DeepSeek / Gemini / Grok
+Browser / desktop app ──HTTPS──> opencode.<domain> ──Cloudflare Tunnel──> Caddy ──> 127.0.0.1:4096
+                                                                                        │
+                                                                          opencode serve (V2 API + web)
+                                                                                        │
+                                                                     ~/.agents (AGENTS.md + skills)
+                                                                                        │
+                                                                                    9router
+                                                                          DeepSeek / Gemini / Grok
 ```
 
-- **One container**: the crew is tmux windows inside a single OpenCode container, not separate worker containers.
-- **Two interfaces, one backend**: browser (`opencode serve :4096`, V2 API + web UI) is the captain/observation console; tmux + SSH are the operational/debug surface. Both attach to the same OpenCode server (`opencode --server http://127.0.0.1:4096`).
-- **Firstmate AGENTS.md is the sole authority**; the `agents` repo (github.com/vianhanif/agents) is used only as a supplementary skill pack (`planner`, `coder`, `review`, `tester`, `analyzer`).
+- **One container**: sessions are tmux windows + web clients inside a single OpenCode container, not separate worker containers.
+- **Two interfaces, one backend**: browser (`opencode serve :4096`, V2 API + web UI) and tmux/SSH both attach to the same server (`opencode --server http://127.0.0.1:4096`).
+- **`vianhanif/agents` is the authority**: its `AGENTS.md` is installed to `~/.config/opencode/AGENTS.md` at boot, and its `skills/` is discovered from `~/.agents/skills`. No other rule source is overlaid.
 - **9router** routes all model traffic (models `General` / `Balanced` / `Deep-Thinker`, auth via `ROUTER9_API_KEY`).
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `Dockerfile` | Node base + Firstmate (pinned SHA) + OpenCode + CLIs (git, tmux, gh, glab, awscli) |
+| `Dockerfile` | Node base + `vianhanif/agents` (pinned SHA) + OpenCode V2 + CLIs (git, tmux, gh, glab, awscli) |
 | `docker-compose.yml` | `opencode` + `caddy` + `cloudflared` stack |
 | `docker-compose.vps.yml` | VPS override — joins the existing external `9router_9router-net` |
-| `config/` | Firstmate config (`backend`, `crew-harness`, `crew-dispatch.json`, `mcp.json`) + OpenCode 9router provider (`opencode.json`) |
+| `config/` | OpenCode config: 9router provider, MCP gateway, permissions (`opencode.json`) |
 | `env/opencode.env.example` | Container runtime env (credentials, 9router keys, OpenCode password) |
 | `.env.example` | Deployment-level env (domain, tunnel token, VPS access) |
 | `proxy/Caddyfile` | Reverse proxy → `opencode:4096` (SSE-safe `flush_interval -1`) |
@@ -109,7 +106,7 @@ the username `opencode` and `OPENCODE_PASSWORD`.
 
 ## Backup & restore
 
-`./data` holds everything the image does not (OpenCode sessions, firstmate state/config, projects, scratchpad, ssh keys), so it gets snapshot treatment:
+`./data` holds everything the image does not (OpenCode sessions, project workspaces, scratchpad, ssh keys), so it gets snapshot treatment:
 
 ```bash
 scripts/backup.sh create --keep 5      # archive + verify + prune to newest 5

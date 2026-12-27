@@ -30,7 +30,6 @@ services:
       - ./data/projects:/home/opencode/projects
       - ./data/data:/home/opencode/data
       - ./data/state:/home/opencode/state
-      - ./data/config:/home/opencode/config
       - ./data/scratchpad:/home/opencode/scratchpad
       - ./data/sessions:/home/opencode/sessions
       - ./data/ssh:/home/opencode/.ssh:ro

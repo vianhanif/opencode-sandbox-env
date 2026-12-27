@@ -1,4 +1,4 @@
-# OpenCode Sandbox — Firstmate Agent Harness
+# OpenCode Sandbox — OpenCode (V2) + personal agents workflow (~/.agents)
 # ponytail: minimal viable image; add build tools (gcc, make) when native modules needed
 
 ARG NODE_VERSION=22
@@ -8,7 +8,7 @@ FROM node:${NODE_VERSION}-bookworm-slim
 # V2 CLI is published as @opencode/cli (the V1 npm name `opencode-ai` stops at 1.x).
 # Pin it to the same major/minor your local client runs so server APIs match.
 ARG OPENCODE_VERSION=2.6.7
-ARG FIRSTMATE_REF=b182d0f908b78d08c7ccb8dce3775bdca8c5d657
+ARG AGENTS_REF=5921b2ab315f0e001ad8843c98fe97a14cd917fc
 
 # Rename existing node user/group to opencode (UID/GID 1000 preserved)
 RUN groupmod -n opencode node && usermod -l opencode -d /home/opencode -m node
@@ -55,31 +55,24 @@ RUN chsh -s /bin/bash opencode
 RUN mkdir -p /home/opencode/projects \
              /home/opencode/data \
              /home/opencode/state \
-             /home/opencode/config \
              /home/opencode/scratchpad \
              /home/opencode/sessions \
     && chown -R opencode:opencode /home/opencode
 
-# Clone Firstmate at pinned commit.
-# ponytail: full-history single-branch clone (~65 MB) — a shallow --depth clone cannot
-# check out a pin that sits >700 commits behind HEAD, which failed the build outright.
+# Clone the personal agents workflow repo at a pinned commit into ~/.agents.
+# This is the global AGENTS.md authority + skill pack (planner/coder/review/tester/...).
 USER opencode
 WORKDIR /home/opencode
-RUN git clone --single-branch https://github.com/kunchenguid/firstmate /home/opencode/.firstmate \
-    && cd /home/opencode/.firstmate \
-    && git checkout --detach "${FIRSTMATE_REF}" \
+RUN git clone --single-branch https://github.com/vianhanif/agents /home/opencode/.agents \
+    && cd /home/opencode/.agents \
+    && git checkout --detach "${AGENTS_REF}" \
     && git rev-parse --verify HEAD > /dev/null \
-    && echo "firstmate pinned at $(git rev-parse --short HEAD)"
+    && echo "agents pinned at $(git rev-parse --short HEAD)"
 
-# Add firstmate bin to PATH; FM_HOME = operational home (data/state/config/projects/scratchpad),
-# NOT the tracked code root (/home/opencode/.firstmate). See firstmate docs/configuration.md.
-ENV PATH="/home/opencode/.firstmate/bin:${PATH}"
 # Persist OpenCode state (session DB, history) into the mounted sessions volume
 ENV XDG_DATA_HOME="/home/opencode/sessions"
-ENV FM_HOME="/home/opencode"
 
-# Seed config for firstmate + opencode (copied at runtime only when missing)
-COPY --chown=opencode:opencode config/ /opt/opencode-seed/
+# OpenCode global config (provider + MCP + permissions) baked into the image
 RUN mkdir -p /home/opencode/.config/opencode
 COPY --chown=opencode:opencode config/opencode.json /home/opencode/.config/opencode/opencode.json
 
@@ -87,5 +80,5 @@ COPY --chown=opencode:opencode config/opencode.json /home/opencode/.config/openc
 COPY --chown=opencode:opencode scripts/entrypoint.sh /home/opencode/entrypoint.sh
 RUN chmod +x /home/opencode/entrypoint.sh
 
-WORKDIR /home/opencode/.firstmate
+WORKDIR /home/opencode
 ENTRYPOINT ["/home/opencode/entrypoint.sh"]
