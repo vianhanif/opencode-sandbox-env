@@ -1,9 +1,10 @@
 # OpenCode Sandbox — Compose Stack
 # ponytail: single container crew (tmux windows), add service scaling when needed
 #
-# Security posture: NO service publishes a host port. Ingress is cloudflared
-# (outbound tunnel) -> opencode-caddy:80 -> opencode:4096, all on the internal
-# network. Nothing listens on the VPS public IP except sshd.
+# Security posture: NO service publishes a host port. Default `up` runs only
+# `opencode` (loopback 127.0.0.1:4096 + tailscale serve). The public browser
+# path (cloudflared tunnel -> opencode-caddy -> opencode) is opt-in behind
+# `--profile public`. Nothing listens on the VPS public IP except sshd.
 
 name: opencode-sandbox
 
@@ -43,6 +44,8 @@ services:
 
   caddy:
     image: caddy:2-alpine
+    # Public browser path only; default `up` skips it (tailnet uses tailscale serve).
+    profiles: ["public"]
     # NOTE: 9router stack on the same VPS already owns bare 'caddy'/'cloudflared'
     # container names, so ours must be prefixed.
     container_name: opencode-caddy
@@ -67,6 +70,8 @@ services:
   cloudflared:
     # Pinned to match the co-located 9router stack; never :latest.
     image: cloudflare/cloudflared:2026.12.2
+    # Public browser path only; default `up` skips it (tailnet uses tailscale serve).
+    profiles: ["public"]
     container_name: opencode-cloudflared
     restart: unless-stopped
     # Token-managed tunnel: ingress is defined in the Cloudflare dashboard
