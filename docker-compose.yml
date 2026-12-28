@@ -49,6 +49,9 @@ services:
     restart: unless-stopped
     environment:
       - OPENCODE_DOMAIN=${OPENCODE_DOMAIN}
+      # Basic-auth at the proxy (same creds as the opencode server). Hash bcrypt.
+      - CADDY_AUTH_USER=${CADDY_AUTH_USER}
+      - CADDY_AUTH_HASH=${CADDY_AUTH_HASH}
     # No host ports: only cloudflared on opencode-net reaches this.
     networks:
       - opencode-net
@@ -68,7 +71,9 @@ services:
     restart: unless-stopped
     # Token-managed tunnel: ingress is defined in the Cloudflare dashboard
     # (public hostname -> http://opencode-caddy:80), not in a local config.yml.
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARED_TOKEN}
     networks:
       - opencode-net
     security_opt:

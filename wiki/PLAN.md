@@ -1,5 +1,7 @@
 # opencode-sandbox-env — Lightweight AI Agent Sandbox (Revised per Review + Browser-Access Discussion)
 
+> **Historical plan (superseded).** Firstmate was removed from this project. The current design is OpenCode V2 (`@opencode/cli`, `opencode serve`) + `~/.agents` (AGENTS.md + skill pack) + 9router — see README, Dockerfile, scripts/entrypoint.sh. Sections below mentioning Firstmate/FM_HOME are kept only as historical record.
+
 ## Problem
 Replace bloated Hermes stack with a lightweight, composable AI coding agent sandbox on Tencent Cloud VPS: **Firstmate** (agent distro / orchestration) + **OpenCode** (coding harness, browser + TUI) + **9router** (model routing). Revised after plan review — original layering was wrong. Second ChatGPT discussion adds native browser access via `opencode web` + Caddy + Cloudflare Tunnel.
 

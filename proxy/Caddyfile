@@ -1,6 +1,13 @@
 http://{$OPENCODE_DOMAIN} {
 	encode zstd gzip
 
+	# Defense-in-depth: require HTTP Basic at the proxy (mirrors the opencode
+	# server's own auth). Same credentials as OPENCODE_PASSWORD/username "opencode".
+	# Values injected from .env (gitignored) via CADDY_AUTH_USER / CADDY_AUTH_HASH.
+	basic_auth {
+		{$CADDY_AUTH_USER} {$CADDY_AUTH_HASH}
+	}
+
 	reverse_proxy opencode:4096 {
 		flush_interval -1
 	}

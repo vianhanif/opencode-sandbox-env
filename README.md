@@ -59,7 +59,7 @@ Browser / desktop app ──HTTPS──> opencode.<domain> ──Cloudflare Tunn
 The deploy workflow (`deploy.yml`) runs on push to `master` (plus `workflow_dispatch` / `repository_dispatch`):
 
 1. Syncs `Dockerfile`, `config/`, `env/`, `scripts/`, `proxy/`, compose files to the VPS.
-2. Builds a fresh image (Firstmate ref resolved from `main` unless overridden; SHA-pinned for reproducibility).
+2. Builds a fresh image (OpenCode V2 + `~/.agents` refs SHA-pinned for reproducibility).
 3. **Smoke-tests** the new image in an isolated container (`smoke-opencode`, port 4097): `gh auth status`, tmux session up, `opencode web` health.
 4. Switches the production stack, verifies containers + health, prunes old images.
 5. **Rolls back to the previous image** on any failure.
