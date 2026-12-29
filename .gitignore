@@ -21,3 +21,6 @@ cloudflared/config.yml
 *.swp
 .idea/
 .vscode/
+
+# backup staging (created under ROOT, not /tmp)
+/.stage.*

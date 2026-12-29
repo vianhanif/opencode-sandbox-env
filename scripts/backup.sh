@@ -61,7 +61,7 @@ cmd_create() {
   [[ -n "$(find "$DATA" -type f -print -quit 2>/dev/null)" ]] || die "$DATA is empty"
 
   local ts archive
-  STAGE="$(mktemp -d)"
+  STAGE="$(mktemp -d "$ROOT/.stage.XXXXXX")"
 
   say "staging $DATA"
   cp -a "$DATA/." "$STAGE/"
@@ -126,7 +126,7 @@ cmd_restore() {
 
   need docker
   local backup_dir ts
-  STAGE="$(mktemp -d)"
+  STAGE="$(mktemp -d "$ROOT/.stage.XXXXXX")"
   tar xzf "$archive" -C "$STAGE"
   [[ -d "$STAGE" ]] || die "extract produced nothing"
 
