@@ -8,7 +8,7 @@ FROM node:${NODE_VERSION}-bookworm-slim
 # V2 CLI is published as @opencode/cli (the V1 npm name `opencode-ai` stops at 1.x).
 # Pin it to the same major/minor your local client runs so server APIs match.
 ARG OPENCODE_VERSION=2.6.7
-ARG AGENTS_REF=5921b2ab315f0e001ad8843c98fe97a14cd917fc
+ARG AGENTS_REF=2df80f70d4df151b23916dd131bbf80e3cd35fc1
 
 # Rename existing node user/group to opencode (UID/GID 1000 preserved)
 RUN groupmod -n opencode node && usermod -l opencode -d /home/opencode -m node
